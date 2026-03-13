@@ -1,227 +1,190 @@
 # Backend — LinkedIn AI Ghostwriter
 
-Node.js + Express API server that receives post content and user intention from the Chrome extension, calls the Google Gemini API, and returns a human-sounding LinkedIn comment.
+A lightweight Node.js + Express API that sits between the Chrome extension and Google Gemini. It handles prompt engineering, API key security, and retry logic so the browser never touches your credentials.
 
 ---
 
-## File overview
+## How it fits into the project
 
-| File | Purpose |
+```
+Chrome Extension (background.js)
+        │
+        │  POST http://localhost:3005/api/generate-comment
+        │  { postContent, userIntention }
+        ▼
+  ┌─────────────────────────────────┐
+  │         server.js               │
+  │                                 │
+  │  1. Validates the request       │
+  │  2. Builds a strict prompt      │
+  │  3. Calls Gemini 2.0 Flash      │
+  │  4. Retries on 429/5xx (x5)     │
+  │  5. Returns { comment }         │
+  └─────────────────────────────────┘
+        │
+        ▼
+  Google Gemini API
+```
+
+---
+
+## Prerequisites
+
+| Requirement | Version |
 |---|---|
-| `server.js` | Express app — single route, prompt builder, Gemini fetch, retry logic |
-| `package.json` | Dependencies and npm scripts |
-| `.env.example` | Template showing required environment variables |
-| `.env` | Your actual secrets — **never committed to git** |
+| Node.js | 18.x or higher |
+| npm | 9.x or higher |
+| Gemini API key | Free tier is fine — [get one here](https://aistudio.google.com/app/apikey) |
 
 ---
 
-## Setup
+## Installation
 
-### 1. Install dependencies
+### Step 1 — Install dependencies
+
+Open a terminal, navigate to this folder, and run:
 
 ```bash
+cd backend
 npm install
 ```
 
-This installs three runtime packages:
+This installs three packages: `express`, `cors`, and `dotenv`.
 
-| Package | Purpose |
-|---|---|
-| `express` | HTTP server framework |
-| `cors` | Sets CORS headers so Chrome extensions can call the API |
-| `dotenv` | Loads variables from `.env` into `process.env` |
-
-And one dev dependency:
-
-| Package | Purpose |
-|---|---|
-| `nodemon` | Auto-restarts the server on file changes (`npm run dev`) |
-
-### 2. Create your environment file
+### Step 2 — Create the `.env` file
 
 ```bash
 cp .env.example .env
 ```
 
-Open `.env` and fill in your Gemini API key:
+Open the newly created `backend/.env` file in any text editor and paste in your Gemini API key:
 
 ```
-GEMINI_API_KEY=AIza...your_key_here
+GEMINI_API_KEY=AIzaSy...your_key_here
 ```
 
-Get a free key at [https://aistudio.google.com/app/apikey](https://aistudio.google.com/app/apikey).
+> **Never commit `.env` to git.** It is already listed in `.gitignore`.
 
-Optionally change the port (default is `3005`):
+---
 
-```
-PORT=3005
-```
+## Running the server
 
-### 3. Start the server
-
-**Production mode:**
+### Production / normal use
 
 ```bash
 npm start
 ```
 
-**Development mode** (auto-restarts on save):
+### Development (auto-restarts on file changes)
 
 ```bash
 npm run dev
 ```
 
-Expected output:
+`nodemon` is included in `package.json` as a dev dependency — `npm install` handles it automatically.
+
+### Expected startup output
 
 ```
-LinkedIn AI Ghostwriter backend running on http://localhost:3005
-Gemini model : gemini-2.5-flash-preview-04-17
-API key set  : yes ✓
+ LinkedIn AI Ghostwriter backend running on http://localhost:3005
+ Gemini model : gemini-2.0-flash
+ API key set  : yes ✓
 ```
+
+If `API key set` shows `NO`, your `.env` file is missing or the key is not set correctly.
+
+The server **must stay running** in the background while you use the Chrome extension.
 
 ---
 
-## API reference
+## API Reference
 
 ### `POST /api/generate-comment`
 
-Generates a LinkedIn comment from a post and a user intention.
+Generates a human-sounding LinkedIn comment for a given post and user intention.
 
-**Request body (JSON):**
+**Request body (JSON)**
 
 ```json
 {
   "postContent": "The full text of the LinkedIn post...",
-  "userIntention": "Agree but offer a nuanced counterpoint about remote work burnout"
+  "userIntention": "Agree but add a counterpoint about remote work burnout"
 }
 ```
 
-| Field | Type | Required | Notes |
+| Field | Type | Required | Description |
 |---|---|---|---|
-| `postContent` | string | Yes | Must be at least 10 characters |
-| `userIntention` | string | Yes | Must be at least 3 characters |
+| `postContent` | string | Yes | Raw text of the LinkedIn post. Min 10 characters. |
+| `userIntention` | string | Yes | What angle or vibe you want the comment to take. Min 3 characters. |
 
-**Success response `200`:**
+**Success response — `200 OK`**
 
 ```json
 {
-  "comment": "The AI-generated comment text here."
+  "comment": "The specific stat you cited about 47% retention really landed..."
 }
 ```
 
-**Error responses:**
+**Error responses**
 
 | Status | Meaning |
 |---|---|
-| `400` | Missing or too-short `postContent` / `userIntention` |
-| `500` | `GEMINI_API_KEY` not set in environment |
-| `502` | Gemini API error after all retries exhausted |
-
----
+| `400` | Missing or invalid `postContent` / `userIntention` |
+| `500` | `GEMINI_API_KEY` is not set in the environment |
+| `502` | Gemini API call failed after all retries |
 
 ### `GET /health`
 
-Simple liveness check.
-
-```json
-{ "status": "ok" }
-```
+Quick health check — returns `{ "status": "ok" }`. Useful to confirm the server is up before loading LinkedIn.
 
 ---
 
 ## Prompt engineering
 
-`server.js` sends Gemini a **system instruction** and a **user prompt** as separate roles. This separation ensures the rules are treated as inviolable constraints, not suggestions.
+The system prompt sent to Gemini enforces five rules on every call:
 
-### System instruction
-
-```
-You are an expert LinkedIn ghostwriter known for writing comments that feel
-authentically human — not corporate, not sycophantic, not generic.
-
-STRICT RULES:
-1. NEVER open with "Great post", "Love this", "I agree", "Thanks for sharing",
-   or any empty filler phrase.
-2. You MUST reference at least one specific, concrete detail from the post
-   (a stat, a name, a phrase, an idea) so the author knows you actually read it.
-3. Keep the comment to 2–4 sentences maximum. No more.
-4. Tone: conversational peer — knowledgeable but unpretentious.
-5. Output ONLY the final comment text. No markdown, no preamble.
-```
-
-### User prompt (assembled at runtime)
-
-```
-POST CONTENT:
-"""
-<postContent — truncated to 3000 chars>
-"""
-
-USER'S INTENTION / VIBE:
-"<userIntention>"
-
-Write the LinkedIn comment now.
-```
-
-### Generation config
-
-| Parameter | Value | Reason |
-|---|---|---|
-| `temperature` | `0.85` | High enough to feel natural; low enough to stay on-topic |
-| `maxOutputTokens` | `256` | Comments are short — caps runaway responses |
-| `topP` | `0.95` | Standard nucleus sampling |
+1. **No filler phrases** — "Great post", "I agree", "Thanks for sharing" are explicitly banned.
+2. **Must cite a specific detail** — references a stat, name, phrase, or idea from the post to prove it was read.
+3. **2–4 sentences maximum** — keeps comments concise and punchy.
+4. **Conversational peer tone** — sounds like a thoughtful colleague, not a fan.
+5. **Plain text only** — no markdown, no preamble, no "Here is your comment:".
 
 ---
 
 ## Retry logic
 
-The Gemini API can return `429 Too Many Requests` or transient `5xx` errors. The server retries up to **5 times** with **exponential backoff + jitter**:
+If Gemini returns a `429` (rate limit), `500`, `502`, `503`, or `504`, the server automatically retries with exponential backoff:
 
 | Attempt | Delay before retry |
 |---|---|
-| 1 | ~500 ms |
-| 2 | ~1 s |
-| 3 | ~2 s |
-| 4 | ~4 s |
-| 5 | ~8 s |
+| 1st retry | ~500 ms |
+| 2nd retry | ~1 s |
+| 3rd retry | ~2 s |
+| 4th retry | ~4 s |
+| 5th retry | ~8 s |
 
-Jitter (0–200 ms random) is added to each delay to avoid thundering-herd if multiple requests retry simultaneously.
-
-Non-retryable errors (`400`, `401`, `403`) throw immediately without retrying.
+A small random jitter is added to each delay. Non-retryable errors (400, 401, 403) fail immediately without retrying.
 
 ---
 
-## Changing the port
+## File structure
 
-The default port is `3005`. To use a different port:
-
-1. Set it in `backend/.env`:
-   ```
-   PORT=4000
-   ```
-
-2. Update the API URL in the Chrome extension's `background.js`:
-   ```js
-   const API_URL = "http://localhost:4000/api/generate-comment";
-   ```
-
-3. Reload the Chrome extension at `chrome://extensions`.
+```
+backend/
+├── server.js        Main application — Express routes + Gemini integration
+├── package.json     Dependencies and npm scripts
+├── .env.example     Template — copy to .env and fill in your key
+└── .env             Your secrets (gitignored, never committed)
+```
 
 ---
 
-## Common issues
+## Troubleshooting
 
-**`GEMINI_API_KEY is not set`**
-- You have not created a `.env` file, or the key name is misspelled. Check that `backend/.env` exists and contains `GEMINI_API_KEY=...`.
-
-**`Gemini API error 400`**
-- The model name or request body is malformed. Check the `GEMINI_MODEL` constant in `server.js` against the [Gemini model list](https://ai.google.dev/gemini-api/docs/models).
-
-**`Gemini API error 403`**
-- Your API key does not have access to the requested model. Visit [Google AI Studio](https://aistudio.google.com) and confirm the key is active.
-
-**`Gemini returned an empty response`**
-- The model filtered the output (rare). Try rephrasing `userIntention` or check whether the post content is too short to generate a meaningful comment.
-
-**CORS errors in the Chrome extension**
-- The extension's `background.js` calls the API, not `content.js`. If you see CORS errors, confirm the request is originating from the service worker, not the page context.
+| Symptom | Fix |
+|---|---|
+| `GEMINI_API_KEY is not set` | Create `backend/.env` from `.env.example` and add your key |
+| `Gemini API error 404` | Model name is wrong — check that `GEMINI_MODEL` in `server.js` is `gemini-2.0-flash` |
+| `Gemini API error 429` | Free-tier rate limit hit; the retry logic handles brief bursts automatically |
+| `ECONNREFUSED` error in extension | Backend is not running — run `npm start` in this folder |
+| Port conflict on 3005 | Add `PORT=XXXX` to `.env` and update `API_URL` in `chrome-extension/background.js` to match |

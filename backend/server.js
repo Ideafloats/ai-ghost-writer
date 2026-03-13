@@ -21,7 +21,7 @@ app.use(express.json());
 // ─── Gemini config ─────────────────────────────────────────────────────────────
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-const GEMINI_MODEL   = "gemini-2.5-flash-preview-04-17"; // latest stable flash model
+const GEMINI_MODEL   = "gemini-2.0-flash"; // stable, fast, widely available
 const GEMINI_URL     = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_API_KEY}`;
 
 const MAX_RETRIES     = 5;
