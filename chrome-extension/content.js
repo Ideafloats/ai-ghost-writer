@@ -139,99 +139,106 @@
 
   // ─── LinkedIn post scraper ───────────────────────────────────────────────────
 
-  /**
-   * Returns true if the element's vertical band overlaps the visible viewport.
-   * We ignore horizontal bounds intentionally — the sidebar covers 340px on the
-   * right but LinkedIn's feed is centred, so posts are never clipped there.
-   */
-  function isInViewport(el) {
-    const rect = el.getBoundingClientRect();
-    return rect.bottom > 80 && rect.top < window.innerHeight - 80;
-  }
+  const SKIP_TAGS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "HEAD", "META", "LINK", "SVG", "PATH"]);
+  const SIDEBAR_ID = "lgw-sidebar";
 
-  /**
-   * Extract the best plain-text value from an element.
-   * Prefers innerText (rendered), falls back to textContent.
-   */
   function getText(el) {
     return (el.innerText || el.textContent || "").trim();
   }
 
-  // ── Pass 1: specific text-wrapper selectors (most precise) ──────────────────
-  // LinkedIn rewrites class names regularly; we cast a wide net across known
-  // naming patterns from 2023 → 2025.
-  const TEXT_SELECTORS = [
-    // Current feed (2024–2025)
-    ".update-components-text span[dir]",
-    ".update-components-text",
-    // Older feed wrappers
-    ".feed-shared-update-v2__description-wrapper .update-components-text",
-    ".feed-shared-update-v2__description",
-    // Text components
-    ".feed-shared-text span[dir]",
-    ".feed-shared-text-view span[dir]",
-    ".feed-shared-text",
-    // Article / re-share
-    ".feed-shared-article__description",
-    ".share-article__description",
-    // Generic break-words spans LinkedIn uses for post body
-    "span.break-words span[dir]",
-    "span.break-words",
-  ];
+  /**
+   * True if an element is a reasonable post-text container:
+   *  - not too tall (not a full page section)
+   *  - not too short (not a button label)
+   *  - not part of our own sidebar
+   *  - partially visible in the viewport
+   */
+  function isGoodCandidate(el, rect) {
+    if (el.id === SIDEBAR_ID || el.closest("#" + SIDEBAR_ID)) return false;
+    if (SKIP_TAGS.has(el.tagName)) return false;
+    const vh = window.innerHeight;
+    // Vertically overlaps the viewport
+    if (rect.bottom < 60 || rect.top > vh - 60) return false;
+    // Not a giant wrapper (whole page) or invisible micro-element
+    if (rect.height > vh * 0.85 || rect.height < 10) return false;
+    return true;
+  }
 
-  // ── Pass 2: post-container selectors (structural fallback) ──────────────────
-  // Find the visible post card first, then pull all text from inside it.
-  const CONTAINER_SELECTORS = [
-    ".feed-shared-update-v2",
-    ".occludable-update",
-    "[data-urn*='activity']",
-    "article",
-    "[data-finite-scroll-hot-spot]",
-    ".main-feed-activity-card",
-  ];
+  /**
+   * Score how likely a piece of text is the main post body.
+   * Higher = better match.
+   */
+  function scoreText(text) {
+    const len = text.length;
+    if (len < 60 || len > 8000) return 0;
+    // Sweet spot for a LinkedIn post: 100–2000 chars
+    const lengthScore = len >= 100 && len <= 2000 ? 30 : 10;
+    // Has sentence-like ending characters
+    const sentenceScore = /[.!?,]/.test(text) ? 10 : 0;
+    // Has newlines (multi-paragraph post)
+    const newlineScore = /\n/.test(text) ? 5 : 0;
+    // Downgrade nav/menu text (many pipe-separated short tokens)
+    const navPenalty = (text.match(/\|/g) || []).length > 5 ? -50 : 0;
+    return lengthScore + sentenceScore + newlineScore + navPenalty;
+  }
 
   function scrapeVisiblePost() {
-    // ── Pass 1: direct text selectors ──────────────────────────────────────
-    for (const selector of TEXT_SELECTORS) {
-      const candidates = document.querySelectorAll(selector);
-      for (const el of candidates) {
-        if (!isInViewport(el)) continue;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    // LinkedIn feed is centred; our sidebar occupies the right 340px.
+    const usableWidth = vw - 340;
+
+    // ── Strategy 1: elementsFromPoint scan ──────────────────────────────────
+    // Probe a 3×3 grid across the centre of the usable viewport area.
+    // This works regardless of LinkedIn's CSS class names.
+    const probePoints = [];
+    for (const xFrac of [0.3, 0.5, 0.7]) {
+      for (const yFrac of [0.3, 0.5, 0.7]) {
+        probePoints.push([usableWidth * xFrac, vh * yFrac]);
+      }
+    }
+
+    let bestText = null;
+    let bestScore = 0;
+
+    for (const [x, y] of probePoints) {
+      const stack = document.elementsFromPoint(x, y);
+      for (const el of stack) {
+        const rect = el.getBoundingClientRect();
+        if (!isGoodCandidate(el, rect)) continue;
         const text = getText(el);
-        if (text.length > 30) return text;
-      }
-    }
-
-    // ── Pass 2: container → inner text extraction ───────────────────────────
-    for (const selector of CONTAINER_SELECTORS) {
-      const containers = document.querySelectorAll(selector);
-      for (const container of containers) {
-        if (!isInViewport(container)) continue;
-
-        // Try known text sub-selectors within this container
-        for (const inner of [
-          "[dir]", "span[dir]", "p", ".break-words", ".text-body-medium",
-        ]) {
-          const inner_el = container.querySelector(inner);
-          if (inner_el) {
-            const text = getText(inner_el);
-            if (text.length > 30) return text;
-          }
+        const score = scoreText(text);
+        if (score > bestScore) {
+          bestScore = score;
+          bestText = text;
         }
+        // Once we've gone past a good score, stop climbing this stack
+        if (bestScore >= 30) break;
+      }
+      if (bestScore >= 40) break;
+    }
 
-        // Last resort: dump the whole container's text
-        const text = getText(container);
-        if (text.length > 60) return text;
+    if (bestText) return bestText;
+
+    // ── Strategy 2: walk all visible elements, pick highest-scoring text ────
+    // Fallback if elementsFromPoint found nothing (e.g. on post detail pages).
+    const all = document.querySelectorAll(
+      "span[dir], p, div[dir], article, section, [role='article']"
+    );
+
+    for (const el of all) {
+      if (el.closest("#" + SIDEBAR_ID)) continue;
+      const rect = el.getBoundingClientRect();
+      if (!isGoodCandidate(el, rect)) continue;
+      const text = getText(el);
+      const score = scoreText(text);
+      if (score > bestScore) {
+        bestScore = score;
+        bestText = text;
       }
     }
 
-    // ── Pass 3: broadest possible — any visible span[dir] with real text ────
-    for (const el of document.querySelectorAll("span[dir], p[dir]")) {
-      if (!isInViewport(el)) continue;
-      const text = getText(el);
-      if (text.length > 80) return text;
-    }
-
-    return null;
+    return bestText || null;
   }
 
   // ─── Status helpers ──────────────────────────────────────────────────────────
