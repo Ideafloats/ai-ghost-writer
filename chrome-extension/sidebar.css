@@ -1,0 +1,320 @@
+/* LinkedIn AI Ghostwriter Sidebar */
+
+#lgw-sidebar {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 340px;
+  height: 100vh;
+  background: #ffffff;
+  box-shadow: -4px 0 24px rgba(0, 0, 0, 0.12);
+  z-index: 999999;
+  display: flex;
+  flex-direction: column;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, sans-serif;
+  font-size: 14px;
+  color: #1d2226;
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  border-left: 1px solid #e0e0e0;
+}
+
+#lgw-sidebar.lgw-hidden {
+  transform: translateX(100%);
+}
+
+/* Header */
+#lgw-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  background: #0a66c2;
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+#lgw-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: 0.01em;
+}
+
+#lgw-title svg {
+  flex-shrink: 0;
+}
+
+#lgw-close-btn {
+  background: none;
+  border: none;
+  color: #ffffff;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.85;
+  transition: opacity 0.15s, background 0.15s;
+}
+
+#lgw-close-btn:hover {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.15);
+}
+
+/* Body */
+#lgw-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+#lgw-body::-webkit-scrollbar {
+  width: 4px;
+}
+
+#lgw-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+#lgw-body::-webkit-scrollbar-thumb {
+  background: #c0c0c0;
+  border-radius: 4px;
+}
+
+/* Labels */
+.lgw-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #5f6368;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 6px;
+}
+
+/* Textareas */
+.lgw-textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1.5px solid #d9dadc;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 14px;
+  color: #1d2226;
+  background: #f8f9fa;
+  resize: vertical;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  box-sizing: border-box;
+  line-height: 1.5;
+}
+
+.lgw-textarea:focus {
+  outline: none;
+  border-color: #0a66c2;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(10, 102, 194, 0.1);
+}
+
+.lgw-textarea::placeholder {
+  color: #9e9e9e;
+}
+
+#lgw-intention-input {
+  min-height: 80px;
+}
+
+#lgw-result-output {
+  min-height: 140px;
+  background: #f0f7ff;
+  border-color: #b3d4f5;
+  color: #1d2226;
+}
+
+#lgw-result-output::placeholder {
+  color: #9e9e9e;
+  font-style: italic;
+}
+
+/* Buttons */
+.lgw-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border-radius: 20px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: background 0.2s, transform 0.1s, opacity 0.2s;
+  white-space: nowrap;
+}
+
+.lgw-btn:active {
+  transform: scale(0.97);
+}
+
+.lgw-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.lgw-btn-primary {
+  background: #0a66c2;
+  color: #ffffff;
+  width: 100%;
+}
+
+.lgw-btn-primary:hover:not(:disabled) {
+  background: #004182;
+}
+
+.lgw-btn-secondary {
+  background: #ffffff;
+  color: #0a66c2;
+  border: 1.5px solid #0a66c2;
+  flex: 1;
+}
+
+.lgw-btn-secondary:hover:not(:disabled) {
+  background: #f0f7ff;
+}
+
+.lgw-btn-ghost {
+  background: #ffffff;
+  color: #5f6368;
+  border: 1.5px solid #d9dadc;
+  flex: 1;
+}
+
+.lgw-btn-ghost:hover:not(:disabled) {
+  background: #f5f5f5;
+  border-color: #bdbdbd;
+}
+
+/* Button row */
+.lgw-btn-row {
+  display: flex;
+  gap: 8px;
+}
+
+/* Status / error messages */
+#lgw-status {
+  font-size: 13px;
+  color: #5f6368;
+  min-height: 18px;
+  text-align: center;
+}
+
+#lgw-status.lgw-error {
+  color: #c5221f;
+}
+
+#lgw-status.lgw-success {
+  color: #137333;
+}
+
+/* Loading spinner inside button */
+.lgw-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: lgw-spin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes lgw-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Divider */
+.lgw-divider {
+  border: none;
+  border-top: 1px solid #e0e0e0;
+  margin: 4px 0;
+}
+
+/* Tab toggle for sidebar (open trigger) */
+#lgw-tab {
+  position: fixed;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+  background: #0a66c2;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px 0 0 8px;
+  padding: 12px 8px;
+  cursor: pointer;
+  z-index: 999998;
+  box-shadow: -2px 0 8px rgba(0, 0, 0, 0.15);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  transition: background 0.2s, right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+#lgw-tab:hover {
+  background: #004182;
+}
+
+#lgw-tab.lgw-tab-shifted {
+  right: 340px;
+}
+
+/* Post preview chip */
+#lgw-post-preview {
+  background: #f0f7ff;
+  border: 1px solid #b3d4f5;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 13px;
+  color: #1d2226;
+  line-height: 1.5;
+  max-height: 90px;
+  overflow: hidden;
+  position: relative;
+  display: none;
+}
+
+#lgw-post-preview::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 28px;
+  background: linear-gradient(transparent, #f0f7ff);
+}
+
+#lgw-post-preview.lgw-visible {
+  display: block;
+}
+
+#lgw-post-preview-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #0a66c2;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 4px;
+}
