@@ -6,7 +6,7 @@
   "permissions": ["scripting", "activeTab"],
   "host_permissions": [
     "https://www.linkedin.com/*",
-    "http://localhost:3000/*"
+    "http://localhost:3005/*"
   ],
   "background": {
     "service_worker": "background.js"
