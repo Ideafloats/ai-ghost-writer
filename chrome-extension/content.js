@@ -140,45 +140,97 @@
   // ─── LinkedIn post scraper ───────────────────────────────────────────────────
 
   /**
-   * Returns true if the element is at least partially visible in the viewport.
+   * Returns true if the element's vertical band overlaps the visible viewport.
+   * We ignore horizontal bounds intentionally — the sidebar covers 340px on the
+   * right but LinkedIn's feed is centred, so posts are never clipped there.
    */
   function isInViewport(el) {
     const rect = el.getBoundingClientRect();
-    return (
-      rect.top < window.innerHeight &&
-      rect.bottom > 0 &&
-      rect.left < window.innerWidth &&
-      rect.right > 0
-    );
+    return rect.bottom > 80 && rect.top < window.innerHeight - 80;
   }
 
   /**
-   * Ordered list of CSS selectors for LinkedIn post text containers.
-   * LinkedIn frequently updates its DOM; multiple selectors provide resilience.
+   * Extract the best plain-text value from an element.
+   * Prefers innerText (rendered), falls back to textContent.
    */
-  const POST_SELECTORS = [
-    ".feed-shared-update-v2__description-wrapper .update-components-text",
+  function getText(el) {
+    return (el.innerText || el.textContent || "").trim();
+  }
+
+  // ── Pass 1: specific text-wrapper selectors (most precise) ──────────────────
+  // LinkedIn rewrites class names regularly; we cast a wide net across known
+  // naming patterns from 2023 → 2025.
+  const TEXT_SELECTORS = [
+    // Current feed (2024–2025)
+    ".update-components-text span[dir]",
     ".update-components-text",
-    ".feed-shared-text-view span[dir]",
+    // Older feed wrappers
+    ".feed-shared-update-v2__description-wrapper .update-components-text",
     ".feed-shared-update-v2__description",
-    "[data-test-id='main-feed-activity-card'] .update-components-text",
-    ".occludable-update .update-components-text",
+    // Text components
+    ".feed-shared-text span[dir]",
+    ".feed-shared-text-view span[dir]",
+    ".feed-shared-text",
+    // Article / re-share
     ".feed-shared-article__description",
     ".share-article__description",
+    // Generic break-words spans LinkedIn uses for post body
+    "span.break-words span[dir]",
+    "span.break-words",
+  ];
+
+  // ── Pass 2: post-container selectors (structural fallback) ──────────────────
+  // Find the visible post card first, then pull all text from inside it.
+  const CONTAINER_SELECTORS = [
+    ".feed-shared-update-v2",
+    ".occludable-update",
+    "[data-urn*='activity']",
+    "article",
+    "[data-finite-scroll-hot-spot]",
+    ".main-feed-activity-card",
   ];
 
   function scrapeVisiblePost() {
-    for (const selector of POST_SELECTORS) {
+    // ── Pass 1: direct text selectors ──────────────────────────────────────
+    for (const selector of TEXT_SELECTORS) {
       const candidates = document.querySelectorAll(selector);
       for (const el of candidates) {
-        if (isInViewport(el)) {
-          const text = el.innerText?.trim();
-          if (text && text.length > 30) {
-            return text;
-          }
-        }
+        if (!isInViewport(el)) continue;
+        const text = getText(el);
+        if (text.length > 30) return text;
       }
     }
+
+    // ── Pass 2: container → inner text extraction ───────────────────────────
+    for (const selector of CONTAINER_SELECTORS) {
+      const containers = document.querySelectorAll(selector);
+      for (const container of containers) {
+        if (!isInViewport(container)) continue;
+
+        // Try known text sub-selectors within this container
+        for (const inner of [
+          "[dir]", "span[dir]", "p", ".break-words", ".text-body-medium",
+        ]) {
+          const inner_el = container.querySelector(inner);
+          if (inner_el) {
+            const text = getText(inner_el);
+            if (text.length > 30) return text;
+          }
+        }
+
+        // Last resort: dump the whole container's text
+        const text = getText(container);
+        if (text.length > 60) return text;
+      }
+    }
+
+    // ── Pass 3: broadest possible — any visible span[dir] with real text ────
+    for (const el of document.querySelectorAll("span[dir], p[dir]")) {
+      if (!isInViewport(el)) continue;
+      const text = getText(el);
+      if (text.length > 80) return text;
+    }
+
     return null;
   }
 
