@@ -6,7 +6,7 @@
  * so all fetch calls are routed through here.
  */
 
-const API_URL = "http://localhost:3000/api/generate-comment";
+const API_URL = "http://localhost:3005/api/generate-comment";
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message.type !== "GENERATE_COMMENT") return false;
