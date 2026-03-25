@@ -1,4 +1,4 @@
-# LinkedIn AI Ghostwriter
+# AI Ghostwriter
 
 > A free, open-source Chrome extension that helps you write better LinkedIn comments and posts — powered by Google's Gemini AI.
 
@@ -8,7 +8,7 @@ No subscriptions. No SaaS. Runs entirely on your own computer using your own fre
 
 ## What is this?
 
-**LinkedIn AI Ghostwriter** is a browser tool that lives as a sidebar on LinkedIn. It has two features:
+**AI Ghostwriter** is a browser tool that lives as a sidebar on LinkedIn. It has two features:
 
 **1. Comment Generator**
 Scroll to any post on LinkedIn, describe the angle you want to take, and the tool reads the post and writes a comment that sounds like *you* — not a bot. It never starts with "Great post!" or hollow praise. It references actual details from the post.
