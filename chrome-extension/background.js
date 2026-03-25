@@ -6,17 +6,33 @@
  * so all fetch calls are routed through here.
  */
 
-const API_URL = "http://localhost:3005/api/generate-comment";
+const API_URL    = "http://localhost:3005/api/generate-comment";
+const POST_URL   = "http://localhost:3005/api/generate-post";
+const REFINE_URL = "http://localhost:3005/api/refine-post";
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-  if (message.type !== "GENERATE_COMMENT") return false;
+  if (message.type === "GENERATE_COMMENT") {
+    handleGenerateComment(message.payload)
+      .then((comment) => sendResponse({ comment }))
+      .catch((err) => sendResponse({ error: err.message }));
+    return true;
+  }
 
-  // We must return true to indicate we will respond asynchronously.
-  handleGenerateComment(message.payload)
-    .then((comment) => sendResponse({ comment }))
-    .catch((err) => sendResponse({ error: err.message }));
+  if (message.type === "GENERATE_POST") {
+    handleGeneratePost(message.payload)
+      .then((post) => sendResponse({ post }))
+      .catch((err) => sendResponse({ error: err.message }));
+    return true;
+  }
 
-  return true; // keep message channel open
+  if (message.type === "REFINE_POST") {
+    handleRefinePost(message.payload)
+      .then((post) => sendResponse({ post }))
+      .catch((err) => sendResponse({ error: err.message }));
+    return true;
+  }
+
+  return false;
 });
 
 /**
@@ -54,4 +70,56 @@ async function handleGenerateComment({ postContent, userIntention }) {
   }
 
   return data.comment;
+}
+
+/**
+ * Calls /api/generate-post and returns the generated post string.
+ * @param {{ userPrompt: string, preferences?: object }} payload
+ * @returns {Promise<string>}
+ */
+async function handleGeneratePost({ userPrompt, preferences }) {
+  if (!userPrompt) throw new Error("userPrompt is required.");
+
+  const response = await fetch(POST_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ userPrompt, preferences }),
+  });
+
+  if (!response.ok) {
+    let detail = "";
+    try { const body = await response.json(); detail = body.error || ""; } catch {}
+    throw new Error(`Backend returned ${response.status}${detail ? ": " + detail : ""}. Is the server running?`);
+  }
+
+  const data = await response.json();
+  if (!data.post) throw new Error("Backend returned an empty post.");
+  return data.post;
+}
+
+/**
+ * Calls /api/refine-post and returns the refined post string.
+ * @param {{ originalPost: string, feedback: string, userPrompt: string, preferences?: object }} payload
+ * @returns {Promise<string>}
+ */
+async function handleRefinePost({ originalPost, feedback, userPrompt, preferences }) {
+  if (!originalPost || !feedback || !userPrompt) {
+    throw new Error("originalPost, feedback, and userPrompt are required.");
+  }
+
+  const response = await fetch(REFINE_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ originalPost, feedback, userPrompt, preferences }),
+  });
+
+  if (!response.ok) {
+    let detail = "";
+    try { const body = await response.json(); detail = body.error || ""; } catch {}
+    throw new Error(`Backend returned ${response.status}${detail ? ": " + detail : ""}. Is the server running?`);
+  }
+
+  const data = await response.json();
+  if (!data.post) throw new Error("Backend returned an empty post.");
+  return data.post;
 }

@@ -33,65 +33,159 @@
 
     <div id="lgw-body">
 
-      <!-- Intention input -->
-      <div>
-        <label class="lgw-label" for="lgw-intention-input">Your Intention / Vibe</label>
-        <textarea
-          id="lgw-intention-input"
-          class="lgw-textarea"
-          placeholder="e.g. Agree and add a counterpoint about remote work productivity…"
-        ></textarea>
+      <!-- Tab navigation -->
+      <div id="lgw-tab-nav">
+        <button id="lgw-tab-comment-btn" class="lgw-tab-btn lgw-tab-active" title="Comment Generator">Comment</button>
+        <button id="lgw-tab-post-btn" class="lgw-tab-btn" title="Post Generator">Post</button>
       </div>
 
-      <!-- Generate button -->
-      <button id="lgw-generate-btn" class="lgw-btn lgw-btn-primary">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M9 3L5 6.99h3V14h2V6.99h3L9 3zm7
-            14.01V10h-2v7.01h-3L15 21l4-3.99h-3z"/>
-        </svg>
-        Read Post &amp; Generate
-      </button>
+      <!-- ── Comment panel (existing) ─────────────────────────────────── -->
+      <div id="lgw-panel-comment">
 
-      <!-- Post preview -->
-      <div id="lgw-post-preview-wrapper" style="display:none">
-        <div id="lgw-post-preview-label">Post detected</div>
-        <div id="lgw-post-preview"></div>
-      </div>
+        <!-- Intention input -->
+        <div>
+          <label class="lgw-label" for="lgw-intention-input">Your Intention / Vibe</label>
+          <textarea
+            id="lgw-intention-input"
+            class="lgw-textarea"
+            placeholder="e.g. Agree and add a counterpoint about remote work productivity…"
+          ></textarea>
+        </div>
 
-      <hr class="lgw-divider">
-
-      <!-- Status -->
-      <div id="lgw-status"></div>
-
-      <!-- Result output -->
-      <div>
-        <label class="lgw-label" for="lgw-result-output">Generated Comment</label>
-        <textarea
-          id="lgw-result-output"
-          class="lgw-textarea"
-          placeholder="Your AI-crafted comment will appear here…"
-          readonly
-        ></textarea>
-      </div>
-
-      <!-- Action buttons -->
-      <div class="lgw-btn-row">
-        <button id="lgw-copy-btn" class="lgw-btn lgw-btn-secondary" disabled>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M16 1H4C2.9 1 2 1.9 2 3v14h2V3h12V1zm3
-              4H8C6.9 5 6 5.9 6 7v14c0 1.1.9 2 2 2h11c1.1 0
-              2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+        <!-- Generate button -->
+        <button id="lgw-generate-btn" class="lgw-btn lgw-btn-primary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M9 3L5 6.99h3V14h2V6.99h3L9 3zm7
+              14.01V10h-2v7.01h-3L15 21l4-3.99h-3z"/>
           </svg>
-          Copy
+          Read Post &amp; Generate
         </button>
-        <button id="lgw-reset-btn" class="lgw-btn lgw-btn-ghost">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69
-              6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58
-              8-8-3.58-8-8-8z"/>
+
+        <!-- Post preview -->
+        <div id="lgw-post-preview-wrapper" style="display:none">
+          <div id="lgw-post-preview-label">Post detected</div>
+          <div id="lgw-post-preview"></div>
+        </div>
+
+        <hr class="lgw-divider">
+
+        <!-- Status -->
+        <div id="lgw-status"></div>
+
+        <!-- Result output -->
+        <div>
+          <label class="lgw-label" for="lgw-result-output">Generated Comment</label>
+          <textarea
+            id="lgw-result-output"
+            class="lgw-textarea"
+            placeholder="Your AI-crafted comment will appear here…"
+            readonly
+          ></textarea>
+        </div>
+
+        <!-- Action buttons -->
+        <div class="lgw-btn-row">
+          <button id="lgw-copy-btn" class="lgw-btn lgw-btn-secondary" disabled>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M16 1H4C2.9 1 2 1.9 2 3v14h2V3h12V1zm3
+                4H8C6.9 5 6 5.9 6 7v14c0 1.1.9 2 2 2h11c1.1 0
+                2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+            </svg>
+            Copy
+          </button>
+          <button id="lgw-reset-btn" class="lgw-btn lgw-btn-ghost">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69
+                6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58
+                8-8-3.58-8-8-8z"/>
+            </svg>
+            Reset
+          </button>
+        </div>
+
+      </div>
+
+      <!-- ── Post panel (new) ──────────────────────────────────────────── -->
+      <div id="lgw-panel-post" class="lgw-hidden-panel">
+
+        <!-- Prompt input -->
+        <div>
+          <label class="lgw-label" for="lgw-post-prompt-input">Describe Your Post</label>
+          <textarea
+            id="lgw-post-prompt-input"
+            class="lgw-textarea"
+            placeholder="e.g. Write about how AI is changing SaaS growth, storytelling style, short and insightful…"
+          ></textarea>
+        </div>
+
+        <!-- Generate button -->
+        <button id="lgw-post-generate-btn" class="lgw-btn lgw-btn-primary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
           </svg>
-          Reset
+          Generate Post
         </button>
+
+        <!-- Progress indicator -->
+        <div id="lgw-post-progress" style="display:none">
+          <div class="lgw-post-spinner"></div>
+          <span id="lgw-post-progress-text">Step 1/2: Researching trends…</span>
+        </div>
+
+        <!-- Status -->
+        <div id="lgw-post-status"></div>
+
+        <!-- Output wrapper — hidden until first generation -->
+        <div id="lgw-post-output-wrapper" style="display:none">
+
+          <div>
+            <label class="lgw-label" for="lgw-post-result-output">Generated Post</label>
+            <textarea
+              id="lgw-post-result-output"
+              class="lgw-textarea"
+              placeholder="Your LinkedIn post will appear here…"
+              readonly
+            ></textarea>
+          </div>
+
+          <!-- Feedback / refine area -->
+          <div id="lgw-post-feedback-area" style="display:none">
+            <label class="lgw-label" for="lgw-post-feedback-input">Refine This Post</label>
+            <textarea
+              id="lgw-post-feedback-input"
+              class="lgw-textarea"
+              placeholder="e.g. Make it sharper, add a real example, too generic…"
+            ></textarea>
+            <button id="lgw-post-refine-btn" class="lgw-btn lgw-btn-primary" style="margin-top:8px">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/>
+              </svg>
+              Refine
+            </button>
+          </div>
+
+          <!-- Action buttons -->
+          <div class="lgw-btn-row">
+            <button id="lgw-post-copy-btn" class="lgw-btn lgw-btn-secondary" disabled>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M16 1H4C2.9 1 2 1.9 2 3v14h2V3h12V1zm3
+                  4H8C6.9 5 6 5.9 6 7v14c0 1.1.9 2 2 2h11c1.1 0
+                  2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+              </svg>
+              Copy
+            </button>
+            <button id="lgw-post-reset-btn" class="lgw-btn lgw-btn-ghost">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69
+                  6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58
+                  8-8-3.58-8-8-8z"/>
+              </svg>
+              Reset
+            </button>
+          </div>
+
+        </div>
+
       </div>
 
     </div>
@@ -119,6 +213,26 @@
   const postPreview   = document.getElementById("lgw-post-preview");
   const postPreviewWrapper = document.getElementById("lgw-post-preview-wrapper");
 
+  // Tab elements
+  const tabCommentBtn   = document.getElementById("lgw-tab-comment-btn");
+  const tabPostBtn      = document.getElementById("lgw-tab-post-btn");
+  const panelComment    = document.getElementById("lgw-panel-comment");
+  const panelPost       = document.getElementById("lgw-panel-post");
+
+  // Post generator elements
+  const postPromptInput    = document.getElementById("lgw-post-prompt-input");
+  const postGenerateBtn    = document.getElementById("lgw-post-generate-btn");
+  const postProgress       = document.getElementById("lgw-post-progress");
+  const postProgressText   = document.getElementById("lgw-post-progress-text");
+  const postOutputWrapper  = document.getElementById("lgw-post-output-wrapper");
+  const postResultOutput   = document.getElementById("lgw-post-result-output");
+  const postFeedbackArea   = document.getElementById("lgw-post-feedback-area");
+  const postFeedbackInput  = document.getElementById("lgw-post-feedback-input");
+  const postRefineBtn      = document.getElementById("lgw-post-refine-btn");
+  const postCopyBtn        = document.getElementById("lgw-post-copy-btn");
+  const postResetBtn       = document.getElementById("lgw-post-reset-btn");
+  const postStatusEl       = document.getElementById("lgw-post-status");
+
   // ─── Sidebar open/close ──────────────────────────────────────────────────────
 
   function openSidebar() {
@@ -136,6 +250,73 @@
 
   tab.addEventListener("click", openSidebar);
   closeBtn.addEventListener("click", closeSidebar);
+
+  // ─── Tab switching ───────────────────────────────────────────────────────────
+
+  tabCommentBtn.addEventListener("click", () => {
+    tabCommentBtn.classList.add("lgw-tab-active");
+    tabPostBtn.classList.remove("lgw-tab-active");
+    panelComment.classList.remove("lgw-hidden-panel");
+    panelPost.classList.add("lgw-hidden-panel");
+  });
+
+  tabPostBtn.addEventListener("click", () => {
+    tabPostBtn.classList.add("lgw-tab-active");
+    tabCommentBtn.classList.remove("lgw-tab-active");
+    panelPost.classList.remove("lgw-hidden-panel");
+    panelComment.classList.add("lgw-hidden-panel");
+  });
+
+  // ─── Post generator helpers ──────────────────────────────────────────────────
+
+  function setPostStatus(msg, type = "") {
+    postStatusEl.textContent = msg;
+    postStatusEl.className = "";
+    if (type === "success") postStatusEl.className = "lgw-success";
+    if (type === "error")   postStatusEl.className = "lgw-error";
+  }
+
+  let postProgressTimer = null;
+
+  function setPostLoading(isLoading, isRefine = false) {
+    if (isLoading) {
+      postGenerateBtn.disabled = true;
+      postRefineBtn.disabled = true;
+      postProgress.style.display = "flex";
+      if (!isRefine) {
+        postOutputWrapper.style.display = "none";
+        postProgressText.textContent = "Step 1/2: Researching trends…";
+        postProgressTimer = setTimeout(() => {
+          postProgressText.textContent = "Step 2/2: Crafting your post…";
+        }, 2500);
+      } else {
+        postProgressText.textContent = "Refining your post…";
+      }
+    } else {
+      clearTimeout(postProgressTimer);
+      postGenerateBtn.disabled = false;
+      postRefineBtn.disabled = false;
+      postProgress.style.display = "none";
+    }
+  }
+
+  async function getStoredPreferences() {
+    try {
+      const result = await chrome.storage.local.get("lgw_preferences");
+      return result.lgw_preferences || null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function savePreferences(updates) {
+    try {
+      const existing = await getStoredPreferences();
+      await chrome.storage.local.set({ lgw_preferences: { ...existing, ...updates } });
+    } catch {
+      // storage unavailable — continue silently
+    }
+  }
 
   // ─── LinkedIn post scraper ───────────────────────────────────────────────────
 
@@ -346,6 +527,116 @@
     copyBtn.disabled = true;
     setStatus("");
     intentionInput.focus();
+  });
+
+  // ─── Post generator: generate ────────────────────────────────────────────────
+
+  postGenerateBtn.addEventListener("click", async () => {
+    const prompt = postPromptInput.value.trim();
+    if (!prompt) {
+      setPostStatus("Describe your post topic, tone, and audience first.", "error");
+      postPromptInput.focus();
+      return;
+    }
+
+    const preferences = await getStoredPreferences();
+
+    setPostLoading(true);
+    setPostStatus("");
+    postResultOutput.value = "";
+    postCopyBtn.disabled = true;
+    postFeedbackArea.style.display = "none";
+
+    try {
+      const response = await chrome.runtime.sendMessage({
+        type: "GENERATE_POST",
+        payload: { userPrompt: prompt, preferences },
+      });
+
+      if (response.error) throw new Error(response.error);
+
+      postResultOutput.value = response.post;
+      postOutputWrapper.style.display = "block";
+      postCopyBtn.disabled = false;
+      postFeedbackArea.style.display = "block";
+      setPostStatus("Post ready!", "success");
+
+      await savePreferences({ lastPrompt: prompt });
+    } catch (err) {
+      setPostStatus(`Error: ${err.message}`, "error");
+      postOutputWrapper.style.display = "none";
+    } finally {
+      setPostLoading(false);
+    }
+  });
+
+  // ─── Post generator: refine ───────────────────────────────────────────────────
+
+  postRefineBtn.addEventListener("click", async () => {
+    const feedback = postFeedbackInput.value.trim();
+    if (!feedback) {
+      setPostStatus("Enter your feedback first.", "error");
+      postFeedbackInput.focus();
+      return;
+    }
+
+    const originalPost = postResultOutput.value;
+    const prompt = postPromptInput.value.trim();
+    const preferences = await getStoredPreferences();
+
+    setPostLoading(true, true);
+    setPostStatus("");
+
+    try {
+      const response = await chrome.runtime.sendMessage({
+        type: "REFINE_POST",
+        payload: { originalPost, feedback, userPrompt: prompt, preferences },
+      });
+
+      if (response.error) throw new Error(response.error);
+
+      postResultOutput.value = response.post;
+      postFeedbackInput.value = "";
+      setPostStatus("Post refined!", "success");
+    } catch (err) {
+      setPostStatus(`Error: ${err.message}`, "error");
+    } finally {
+      setPostLoading(false, true);
+    }
+  });
+
+  // ─── Post generator: copy ─────────────────────────────────────────────────────
+
+  postCopyBtn.addEventListener("click", () => {
+    const text = postResultOutput.value;
+    if (!text) return;
+
+    navigator.clipboard.writeText(text).then(async () => {
+      const original = postCopyBtn.innerHTML;
+      postCopyBtn.innerHTML = `
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+        </svg>
+        Copied!
+      `;
+      setTimeout(() => { postCopyBtn.innerHTML = original; }, 2000);
+
+      // Track that user was satisfied with this post
+      await savePreferences({ lastCopied: text.slice(0, 200) });
+    });
+  });
+
+  // ─── Post generator: reset ────────────────────────────────────────────────────
+
+  postResetBtn.addEventListener("click", () => {
+    postPromptInput.value = "";
+    postResultOutput.value = "";
+    postFeedbackInput.value = "";
+    postOutputWrapper.style.display = "none";
+    postFeedbackArea.style.display = "none";
+    postCopyBtn.disabled = true;
+    setPostStatus("");
+    postPromptInput.focus();
   });
 
   // ─── Listen for results pushed from background ───────────────────────────────

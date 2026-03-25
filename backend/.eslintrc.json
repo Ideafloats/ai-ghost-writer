@@ -1,0 +1,19 @@
+{
+  "env": {
+    "node": true,
+    "es2022": true
+  },
+  "parserOptions": {
+    "ecmaVersion": 2022
+  },
+  "rules": {
+    "no-console":    "off",
+    "no-unused-vars": ["error", { "argsIgnorePattern": "^_" }],
+    "semi":          ["error", "always"],
+    "quotes":        ["error", "double"],
+    "eqeqeq":        "error",
+    "curly":         "error",
+    "no-var":        "error",
+    "prefer-const":  "error"
+  }
+}
